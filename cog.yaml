@@ -1,0 +1,27 @@
+build:
+  gpu: true
+  cuda: "12.4"
+  python_version: "3.11"
+  python_packages:
+    - "torch==2.6.0"
+    - "torchvision==0.21.0"
+    - "transformers>=4.51.0"
+    - "tokenizers>=0.15.0"
+    - "sentencepiece>=0.2.0"
+    - "protobuf>=4.25.0"
+    - "huggingface_hub>=0.24.0"
+    - "accelerate>=1.0.0"
+  system_packages:
+    - libgl1
+    - libglib2.0-0
+  run:
+    # CRITICAL: command must be ONE LINE. cog rejects YAML multi-line.
+    # Baixa o tokenizer base do BERTimbau + os 5 modelos AES ENEM (C1-C5).
+    # Cada modelo é ~1.3GB safetensors (BERT-large 335M params com classifier 6-class).
+    - command: python -c "import os; os.environ['HF_TOKEN']=open('/run/secrets/HF_TOKEN').read().strip(); from huggingface_hub import snapshot_download; [snapshot_download(repo_id=r, local_dir=f'/src/weights/{r.split(\"/\")[-1]}', token=os.environ['HF_TOKEN']) for r in ['neuralmind/bert-large-portuguese-cased', 'kamel-usp/aes_enem_models-sourceB-ordinal-large-C1', 'kamel-usp/aes_enem_models-sourceB-ordinal-large-C2', 'kamel-usp/aes_enem_models-sourceB-ordinal-large-C3', 'kamel-usp/aes_enem_models-sourceB-ordinal-large-C4', 'kamel-usp/aes_enem_models-sourceB-ordinal-large-C5']]"
+      mounts:
+        - type: secret
+          id: HF_TOKEN
+          target: /run/secrets/HF_TOKEN
+
+predict: "predict.py:Predictor"
